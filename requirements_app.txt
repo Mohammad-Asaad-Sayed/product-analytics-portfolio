@@ -1,0 +1,6 @@
+# Minimal dependencies for Streamlit Cloud.
+duckdb>=1.0
+pandas>=2.0
+openpyxl>=3.1
+plotly>=5.18
+streamlit>=1.32

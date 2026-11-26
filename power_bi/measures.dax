@@ -1,0 +1,84 @@
+// NordicFlow CRM - DAX measures (Module 4)
+// Recreated from the course walkthrough. Organise these in a hidden
+// "_Calculations" table with display folders, as shown in the video.
+
+// ---------------------------------------------------------------------------
+// Folder: 01 Executive Overview
+// ---------------------------------------------------------------------------
+Total Accounts =
+DISTINCTCOUNT ( gold__dim_accounts[AccountId] )
+
+Total Product Events =
+SUM ( gold__fact_product_events_daily[EventCount] )
+
+Unique Users =
+SUM ( gold__fact_product_events_daily[UniqueUsers] )
+
+Deals Created =
+COUNT ( gold__fact_deals[DealId] )
+
+// ---------------------------------------------------------------------------
+// Folder: 02 Product Usage & Adoption
+// ---------------------------------------------------------------------------
+Events =
+SUM ( gold__fact_product_events_daily[EventCount] )
+
+Active Accounts from Events =
+DISTINCTCOUNT ( gold__fact_product_events[AccountId] )
+
+Events per Active Account =
+DIVIDE ( [Events], [Active Accounts from Events] )
+
+Feature Adoption Rate =
+VAR CoreFeatureUsers =
+    CALCULATE (
+        DISTINCTCOUNT ( gold__fact_product_events[UserId] ),
+        gold__fact_product_events[EventCategory] = "Core Workflow"
+    )
+VAR AllUsers = DISTINCTCOUNT ( gold__fact_product_events[UserId] )
+RETURN DIVIDE ( CoreFeatureUsers, AllUsers )
+
+// ---------------------------------------------------------------------------
+// Folder: 03 Activation & Time to Value
+// ---------------------------------------------------------------------------
+Activated Accounts =
+CALCULATE (
+    DISTINCTCOUNT ( gold__fact_advanced_activation[AccountId] ),
+    gold__fact_advanced_activation[IsActivatedDax] = TRUE ()
+)
+
+Strict Activated Accounts =
+CALCULATE (
+    DISTINCTCOUNT ( gold__fact_advanced_activation[AccountId] ),
+    gold__fact_advanced_activation[IsActivated] = TRUE ()
+)
+
+Activation Rate =
+DIVIDE ( [Activated Accounts], [Total Accounts] )
+
+Average Time to Value =
+AVERAGE ( gold__fact_advanced_activation[TimeToValueDax] )
+
+// ---------------------------------------------------------------------------
+// Folder: 04 Activation Funnel & Health Monitoring
+// ---------------------------------------------------------------------------
+Active Accounts L14 =
+CALCULATE (
+    DISTINCTCOUNT ( gold__fact_product_events[AccountId] ),
+    DATESINPERIOD ( dim_date[Date], MAX ( dim_date[Date] ), -14, DAY )
+)
+
+Active Accounts L30 =
+CALCULATE (
+    DISTINCTCOUNT ( gold__fact_product_events[AccountId] ),
+    DATESINPERIOD ( dim_date[Date], MAX ( dim_date[Date] ), -30, DAY )
+)
+
+Inactive Accounts =
+[Total Accounts] - [Active Accounts L14]
+
+Deal Conversion Rate =
+VAR WonDeals =
+    CALCULATE ( COUNT ( gold__fact_deals[DealId] ), gold__fact_deals[IsWon] = TRUE () )
+VAR AllDeals = COUNT ( gold__fact_deals[DealId] )
+RETURN DIVIDE ( WonDeals, AllDeals )
